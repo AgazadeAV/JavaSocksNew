@@ -3,7 +3,7 @@ public class Main {
     try {
       int i = 0;
       while (i < 5) {
-        SocketClient.run("192.168.242.120", 443);
+        SocketClient.run("localhost", 443);
         try {
           Thread.sleep(5000);
         } catch (InterruptedException ignored) {
