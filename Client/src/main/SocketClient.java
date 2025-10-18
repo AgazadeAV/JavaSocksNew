@@ -28,33 +28,40 @@ public class SocketClient {
   private static Lock mutex = new ReentrantLock();
   private static boolean isLogined;
 
-  public static void run(String host, int port) {
-    try {
-      mapClients.clear();
-      listData.clear();
+    public static void run(String host, int port) {
+        System.out.println("[" + now() + "] SocketClient: connecting to " + host + ":" + port);
+        try {
+            mapClients.clear();
+            listData.clear();
 
-      SSLContext sslContext = SSLContext.getInstance("TLS");
-      sslContext.init(null, new TrustManager[]{new X509TrustManager() {
-        public void checkClientTrusted(X509Certificate[] chain, String authType) {
+            SSLContext sslContext = SSLContext.getInstance("TLS");
+            sslContext.init(null, new TrustManager[]{new X509TrustManager() {
+                public void checkClientTrusted(X509Certificate[] chain, String authType) {}
+                public void checkServerTrusted(X509Certificate[] chain, String authType) {}
+                public X509Certificate[] getAcceptedIssuers() { return null; }
+            }}, new SecureRandom());
+            SSLSocketFactory sslSocketFactory = sslContext.getSocketFactory();
+
+            socket = (SSLSocket) sslSocketFactory.createSocket(host, port);
+            socket.startHandshake();
+            socket.setSoTimeout(10000);
+
+            System.out.println("[" + now() + "] SocketClient: connected successfully to " + host + ":" + port);
+            startSocket();
+            System.out.println("[" + now() + "] SocketClient: socket session ended, disconnecting.");
+        } catch (Exception e) {
+            System.err.println("[" + now() + "] SocketClient: connection failed (" + e.getClass().getSimpleName() + "): " + e.getMessage());
+            e.printStackTrace(System.err);
+        } finally {
+            if (socket != null) {
+                try {
+                    socket.close();
+                } catch (IOException ignored) {}
+                socket = null;
+                System.out.println("[" + now() + "] SocketClient: socket closed.");
+            }
         }
-
-        public void checkServerTrusted(X509Certificate[] chain, String authType) {
-        }
-
-        public X509Certificate[] getAcceptedIssuers() {
-          return null;
-        }
-      }}, new SecureRandom());
-      SSLSocketFactory sslSocketFactory = sslContext.getSocketFactory();
-
-      socket = (SSLSocket) sslSocketFactory.createSocket(host, port);
-      socket.startHandshake();
-      socket.setSoTimeout(10000);
-
-      startSocket();
-    } catch (Exception e) {
     }
-  }
 
   private static void startSocket() throws InterruptedException, SocketException {
     isLogined = false;
